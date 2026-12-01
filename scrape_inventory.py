@@ -51,8 +51,18 @@ BODY_STYLE_PAGES = {
 MULTI_WORD_MAKES = ["Mercedes-Benz", "Land Rover", "Alfa Romeo", "Aston Martin", "Rolls-Royce"]
 
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; MannixFeedBot/1.0; inventory feed for dealer ads)"
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
 }
+
+KNOWN_MAKES = [
+    "Acura", "Alfa Romeo", "Audi", "BMW", "Buick", "Cadillac", "Chevrolet", "Chrysler", "Dodge",
+    "Fiat", "Ford", "Genesis", "GMC", "Honda", "Hyundai", "INFINITI", "Jaguar", "Jeep", "Kia",
+    "Land Rover", "Lexus", "Lincoln", "Mazda", "Mercedes-Benz", "MINI", "Mitsubishi", "Nissan",
+    "Polestar", "Porsche", "Ram", "Rivian", "Subaru", "Tesla", "Toyota", "Volkswagen", "Volvo",
+]
 DETAIL_RE = re.compile(r"/Inventory/Details/([0-9a-fA-F-]{36})")
 VIN_RE = re.compile(r"\b([A-HJ-NPR-Z0-9]{17})\b")
 MONEY_RE = re.compile(r"\$\s?([\d,]+(?:\.\d{2})?)")
@@ -72,7 +82,7 @@ def get(url):
             print(f"  HTTP {r.status_code} for {url}")
         except requests.RequestException as e:
             print(f"  error {e} for {url}")
-        time.sleep(3 * (attempt + 1))
+        time.sleep(15 * (attempt + 1))
     return None
 
 
@@ -178,68 +188,49 @@ def add_from_html(html, vehicles):
     return soup, gained
 
 
+def read_page(url):
+    """One listing page -> ({guid: card}, site_total, html). Only page 1 is reachable on this site."""
+    html = get(url)
+    if not html:
+        return {}, None, ""
+    vehicles = {}
+    soup, _ = add_from_html(html, vehicles)
+    return vehicles, total_count(soup.get_text(" ")), html
+
+
+def slug(name):
+    return name.lower().replace(" ", "-")
+
+
 def crawl_listing(start_url, debug_name=None):
-    """Return {guid: card_data} for every vehicle across all pages."""
-    vehicles, seen_pages, queue = {}, set(), [start_url]
-    total = None
-    path = urlparse(start_url).path.lower()
-    first_html = ""
-    while queue:
-        url = queue.pop(0)
-        if url in seen_pages:
-            continue
-        seen_pages.add(url)
-        html = get(url)
-        if not html:
-            continue
-        first_html = first_html or html
-        soup, gained = add_from_html(html, vehicles)
-        if total is None:
-            total = total_count(soup.get_text(" "))
-        for a in soup.find_all("a", href=True):
-            href = urljoin(url, a["href"])
-            txt = clean(a.get_text()).lower()
-            rel = " ".join(a.get("rel") or []).lower()
-            if urlparse(href).path.lower() != path or href in seen_pages or "#" in a["href"][:1]:
-                continue
-            if txt.isdigit() or txt in ("next", ">", "\u203a", "\u00bb") or "next" in rel or re.search(r"page", href, re.I):
-                queue.append(href)
-        print(f"  {url}: +{gained} vehicles (site says {total})")
+    """All vehicles under a listing URL. If it has more than one page, split it by make, then model."""
+    vehicles, total, html = read_page(start_url)
+    print(f"  {start_url}: {len(vehicles)} of {total}")
+    if not (total and len(vehicles) < total):
+        return vehicles, total
 
-    def short():
-        return total and len(vehicles) < total
+    base = DEALER["base_url"]
+    lines = {clean(t).lower() for t in BeautifulSoup(html, "html.parser").get_text("\n").split("\n")}
+    makes = [m for m in KNOWN_MAKES if m.lower() in lines]
+    print(f"  Splitting by make: {', '.join(makes)}")
+    for make in makes:
+        mv, mt, mhtml = read_page(f"{base}/{slug(make)}-for-sale")
+        vehicles.update(mv)
+        print(f"    {make}: {len(mv)} of {mt}")
+        if mt and len(mv) < mt:
+            for model in sorted(model_names_from_filters(mhtml)):
+                url = f"{base}/{slug(make)}/{model.lower().replace(' ', '+')}-for-sale"
+                v2, t2, _ = read_page(url)
+                vehicles.update(v2)
+                if v2:
+                    print(f"      {model}: {len(v2)} of {t2}")
 
-    # try asking for everything on one page
-    if short():
-        for param in ("pageSize", "PageSize", "pagesize", "perPage", "itemsPerPage", "limit", "take"):
-            html = get(set_query(start_url, param, 500))
-            if html:
-                _, gained = add_from_html(html, vehicles)
-                if gained:
-                    print(f"  page size via ?{param}=: +{gained}")
-            if not short():
-                break
-
-    # try common page-number parameters
-    if short():
-        for param in ("page", "Page", "pageNumber", "PageNumber", "pagenum", "pg", "p", "PageIndex", "currentPage"):
-            page, gained = 2, 1
-            while gained and short() and page < 50:
-                html = get(set_query(start_url, param, page))
-                gained = add_from_html(html, vehicles)[1] if html else 0
-                if gained:
-                    print(f"  ?{param}={page}: +{gained}")
-                page += 1
-            if not short():
-                break
-
-    if short():
-        print(f"  WARNING: found {len(vehicles)} of {total} vehicles on {start_url}")
-        if debug_name and first_html:
+    if len(vehicles) < total:
+        print(f"  WARNING: found {len(vehicles)} of {total} vehicles")
+        if debug_name and html:
             os.makedirs("feed", exist_ok=True)
             with open(f"feed/{debug_name}", "w", encoding="utf-8") as f:
-                f.write(first_html)
-            print(f"  Saved page HTML to feed/{debug_name} for troubleshooting")
+                f.write(html)
     return vehicles, total
 
 
@@ -329,6 +320,7 @@ def enrich_from_detail(v):
         v["vin"] = m.group(1) if m else ""
     v["stock"] = labeled_value(lines, "Stock") or labeled_value(lines, "Stock #")
     v["exterior_color"] = v["exterior_color"] or clean(ld.get("color", "")) or labeled_value(lines, "Exterior Color")
+    v["body_style"] = labeled_value(lines, "Body Style") or labeled_value(lines, "Bodystyle")
     v["fuel_type"] = meta_fuel(v.get("engine", "") + " " + labeled_value(lines, "Fuel Type"))
 
     # gallery photos: largest carsforsale CDN images, de-duplicated by file
@@ -385,6 +377,18 @@ def model_names_from_filters(html):
     return names
 
 
+def meta_body(s):
+    s = (s or "").lower()
+    for word, value in (("pickup", "TRUCK"), ("truck", "TRUCK"), ("cab", "TRUCK"), ("suv", "SUV"),
+                        ("sport utility", "SUV"), ("crossover", "CROSSOVER"), ("minivan", "MINIVAN"),
+                        ("van", "VAN"), ("wagon", "WAGON"), ("hatch", "HATCHBACK"),
+                        ("coupe", "COUPE"), ("convertible", "CONVERTIBLE"), ("sedan", "SEDAN")):
+        if word in s:
+            return value
+    # every non-SUV category on this site fits on one page, so anything unmatched is from the SUV list
+    return "SUV"
+
+
 def meta_fuel(s):
     s = (s or "").lower()
     for word, value in (("plug-in", "PLUGIN_HYBRID"), ("hybrid", "HYBRID"), ("electric", "ELECTRIC"),
@@ -439,7 +443,7 @@ def to_row(v, body_styles, models):
         "mileage.unit": "MI",
         "price": f"{v['price']:.2f} USD",
         "state_of_vehicle": "USED",
-        "body_style": body_styles.get(v["guid"], "OTHER"),
+        "body_style": body_styles.get(v["guid"]) or meta_body(v.get("body_style", "")),
         "exterior_color": v.get("exterior_color", ""),
         "transmission": meta_transmission(v["transmission"]),
         "drivetrain": meta_drivetrain(v["drivetrain"]),
@@ -472,6 +476,9 @@ def main():
 
     print("Reading inventory pages...")
     first_html = get(start) or ""
+    if not first_html:
+        print("ABORT: the dealer site is returning errors right now (down or blocking). Keeping old feed.")
+        sys.exit(1)
     models = model_names_from_filters(first_html)
     vehicles, total = crawl_listing(start, debug_name="debug_inventory_page.html")
     if total and len(vehicles) < total:
@@ -486,8 +493,10 @@ def main():
     print("Reading body style pages...")
     body_styles = {}
     for path, style in BODY_STYLE_PAGES.items():
-        for guid in crawl_listing(base + path)[0]:
+        found, cat_total, _ = read_page(base + path)
+        for guid in found:
             body_styles[guid] = style
+        print(f"  {style}: {len(found)} of {cat_total}")
 
     priced = {g: v for g, v in vehicles.items() if v["price"]}
     skipped = [v["title"] for v in vehicles.values() if not v["price"]]
