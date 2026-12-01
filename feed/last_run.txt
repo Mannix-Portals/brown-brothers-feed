@@ -1,0 +1,8 @@
+Last run: 2026-12-01T18:07:54.769545+00:00
+Vehicles in feed: 19
+Skipped (no price): 5
+  - 2023 INFINITI QX60 Luxe
+  - 2023 Ram 1500 Big Horn
+  - 2024 Nissan Frontier PRO-4X
+  - 2023 Nissan Frontier PRO-4X
+  - 2019 Acura MDX SH-AWD
