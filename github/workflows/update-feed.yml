@@ -1,0 +1,55 @@
+name: Update vehicle feed
+
+on:
+  schedule:
+    # GitHub runs schedules in UTC. These two cover 5 AM Eastern in both
+    # winter (10:00 UTC) and summer (09:00 UTC); the gate below picks the right one.
+    - cron: "0 9 * * *"
+    - cron: "0 10 * * *"
+  workflow_dispatch: {}   # adds a "Run workflow" button for manual runs
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Only run at 5 AM Eastern
+        id: gate
+        run: |
+          # Pick the cron that equals 5 AM Eastern today (works even if GitHub starts the run late)
+          TZNAME=$(TZ=America/New_York date +%Z)
+          CRON="${{ github.event.schedule }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] \
+             || { [ "$TZNAME" = "EDT" ] && [ "$CRON" = "0 9 * * *" ]; } \
+             || { [ "$TZNAME" = "EST" ] && [ "$CRON" = "0 10 * * *" ]; }; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.go == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.go == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        if: steps.gate.outputs.go == 'true'
+        run: pip install -r requirements.txt
+
+      - name: Build feed
+        if: steps.gate.outputs.go == 'true'
+        run: python scrape_inventory.py
+
+      - name: Save feed
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          git config user.name "feed-bot"
+          git config user.email "feed-bot@users.noreply.github.com"
+          git add feed/
+          git commit -m "Feed update $(date -u +%Y-%m-%d)" || echo "No changes"
+          git push
