@@ -82,15 +82,14 @@ def clean(s):
 
 def labeled_value(lines, label):
     """Find 'Label: value' or 'Label' on one line and value on the next."""
-    pat = re.compile(rf"^{re.escape(label)}\s*:?\s*(.*)$", re.I)
+    same_line = re.compile(rf"^{re.escape(label)}\s*:\s*(.+)$", re.I)
+    alone = re.compile(rf"^{re.escape(label)}\s*:?$", re.I)
     for i, line in enumerate(lines):
-        m = pat.match(line)
+        m = same_line.match(line)
         if m:
-            val = m.group(1).strip()
-            if val:
-                return val
-            if i + 1 < len(lines):
-                return lines[i + 1].strip()
+            return m.group(1).strip()
+        if alone.match(line) and i + 1 < len(lines):
+            return lines[i + 1].strip()
     return ""
 
 
@@ -162,10 +161,29 @@ def parse_card(card, guid, base):
     }
 
 
-def crawl_listing(start_url):
+def total_count(text):
+    m = re.search(r"Showing\s+[\d,]+\s*-\s*[\d,]+\s+of\s+([\d,]+)", text, re.I)
+    if not m:
+        m = re.search(r"([\d,]+)\s+(?:Vehicles|Results|Cars)\b", text, re.I)
+    return int(m.group(1).replace(",", "")) if m else None
+
+
+def add_from_html(html, vehicles):
+    soup = BeautifulSoup(html, "html.parser")
+    gained = 0
+    for guid in dict.fromkeys(DETAIL_RE.findall(html)):
+        if guid not in vehicles:
+            vehicles[guid] = parse_card(card_for(soup, guid), guid, DEALER["base_url"])
+            gained += 1
+    return soup, gained
+
+
+def crawl_listing(start_url, debug_name=None):
     """Return {guid: card_data} for every vehicle across all pages."""
     vehicles, seen_pages, queue = {}, set(), [start_url]
     total = None
+    path = urlparse(start_url).path.lower()
+    first_html = ""
     while queue:
         url = queue.pop(0)
         if url in seen_pages:
@@ -174,41 +192,107 @@ def crawl_listing(start_url):
         html = get(url)
         if not html:
             continue
-        soup = BeautifulSoup(html, "html.parser")
+        first_html = first_html or html
+        soup, gained = add_from_html(html, vehicles)
         if total is None:
-            m = re.search(r"of\s+([\d,]+)\s*(?:Results)?", soup.get_text(" "), re.I)
-            total = int(m.group(1).replace(",", "")) if m else None
-        before = len(vehicles)
-        for guid in dict.fromkeys(DETAIL_RE.findall(html)):
-            if guid not in vehicles:
-                vehicles[guid] = parse_card(card_for(soup, guid), guid, DEALER["base_url"])
-        # follow numbered pagination links that stay on this listing path
-        path = urlparse(start_url).path.lower()
+            total = total_count(soup.get_text(" "))
         for a in soup.find_all("a", href=True):
             href = urljoin(url, a["href"])
-            if clean(a.get_text()).isdigit() and urlparse(href).path.lower() == path and href not in seen_pages:
+            txt = clean(a.get_text()).lower()
+            rel = " ".join(a.get("rel") or []).lower()
+            if urlparse(href).path.lower() != path or href in seen_pages or "#" in a["href"][:1]:
+                continue
+            if txt.isdigit() or txt in ("next", ">", "\u203a", "\u00bb") or "next" in rel or re.search(r"page", href, re.I):
                 queue.append(href)
-        print(f"  {url}: +{len(vehicles) - before} vehicles")
+        print(f"  {url}: +{gained} vehicles (site says {total})")
 
-    # fallback if pagination links are JavaScript-only: try common query params
-    if total and len(vehicles) < total:
-        for param in ("page", "pageNumber", "pg", "p"):
-            page, gained = 2, True
-            while gained and len(vehicles) < total and page < 50:
-                html = get(set_query(start_url, param, page))
-                gained = False
-                if html:
-                    soup = BeautifulSoup(html, "html.parser")
-                    for guid in dict.fromkeys(DETAIL_RE.findall(html)):
-                        if guid not in vehicles:
-                            vehicles[guid] = parse_card(card_for(soup, guid), guid, DEALER["base_url"])
-                            gained = True
-                page += 1
-            if len(vehicles) >= total:
+    def short():
+        return total and len(vehicles) < total
+
+    # try asking for everything on one page
+    if short():
+        for param in ("pageSize", "PageSize", "pagesize", "perPage", "itemsPerPage", "limit", "take"):
+            html = get(set_query(start_url, param, 500))
+            if html:
+                _, gained = add_from_html(html, vehicles)
+                if gained:
+                    print(f"  page size via ?{param}=: +{gained}")
+            if not short():
                 break
-    if total and len(vehicles) < total:
+
+    # try common page-number parameters
+    if short():
+        for param in ("page", "Page", "pageNumber", "PageNumber", "pagenum", "pg", "p", "PageIndex", "currentPage"):
+            page, gained = 2, 1
+            while gained and short() and page < 50:
+                html = get(set_query(start_url, param, page))
+                gained = add_from_html(html, vehicles)[1] if html else 0
+                if gained:
+                    print(f"  ?{param}={page}: +{gained}")
+                page += 1
+            if not short():
+                break
+
+    if short():
         print(f"  WARNING: found {len(vehicles)} of {total} vehicles on {start_url}")
-    return vehicles
+        if debug_name and first_html:
+            os.makedirs("feed", exist_ok=True)
+            with open(f"feed/{debug_name}", "w", encoding="utf-8") as f:
+                f.write(first_html)
+            print(f"  Saved page HTML to feed/{debug_name} for troubleshooting")
+    return vehicles, total
+
+
+def sitemap_guids():
+    """Vehicle ids listed in the site's sitemap(s), if any."""
+    guids, todo, seen = [], [DEALER["base_url"] + "/sitemap.xml"], set()
+    while todo and len(seen) < 20:
+        url = todo.pop(0)
+        if url in seen:
+            continue
+        seen.add(url)
+        xml = get(url) or ""
+        guids += DETAIL_RE.findall(xml)
+        todo += [u for u in re.findall(r"<loc>\s*([^<]+\.xml[^<]*)\s*</loc>", xml) if u not in seen]
+    return list(dict.fromkeys(guids))
+
+
+def card_from_detail(guid):
+    """Build listing-style data from a vehicle's own page (used for sitemap-only vehicles)."""
+    url = f"{DEALER['base_url']}/Inventory/Details/{guid}"
+    html = get(url)
+    if not html:
+        return None
+    soup = BeautifulSoup(html, "html.parser")
+    lines = [clean(t) for t in soup.get_text("\n").split("\n") if clean(t)]
+    ld = json_ld_vehicle(soup)
+    title = ""
+    for h in soup.find_all(["h1", "h2"]):
+        if re.match(r"^\d{4}\s", clean(h.get_text())):
+            title = clean(h.get_text())
+            break
+    price = None
+    offers = ld.get("offers") or {}
+    offers = offers[0] if isinstance(offers, list) and offers else offers
+    try:
+        price = float(str(offers.get("price", "")).replace(",", "")) or None
+    except (ValueError, AttributeError):
+        price = None
+    if price is None and not re.search(r"request price|call for price", " ".join(lines[:200]), re.I):
+        m = MONEY_RE.search(labeled_value(lines, "Price"))
+        price = float(m.group(1).replace(",", "")) if m else None
+    odo = ld.get("mileageFromOdometer") or {}
+    mileage = re.sub(r"[^\d]", "", str(odo.get("value", "")) if isinstance(odo, dict) else str(odo)) \
+        or re.sub(r"[^\d]", "", labeled_value(lines, "Mileage"))
+    og = soup.find("meta", property="og:image")
+    return {
+        "guid": guid, "url": url, "title": title, "price": price, "mileage": mileage,
+        "engine": labeled_value(lines, "Engine"),
+        "transmission": labeled_value(lines, "Transmission"),
+        "drivetrain": labeled_value(lines, "Drivetrain"),
+        "exterior_color": labeled_value(lines, "Ext. Color") or labeled_value(lines, "Exterior Color"),
+        "images": [og["content"]] if og and og.get("content") else [],
+    }
 
 
 # ---------------------------------------------------------------- detail pages
@@ -245,7 +329,7 @@ def enrich_from_detail(v):
         v["vin"] = m.group(1) if m else ""
     v["stock"] = labeled_value(lines, "Stock") or labeled_value(lines, "Stock #")
     v["exterior_color"] = v["exterior_color"] or clean(ld.get("color", "")) or labeled_value(lines, "Exterior Color")
-    v["fuel_type"] = labeled_value(lines, "Fuel Type") or labeled_value(lines, "Fuel")
+    v["fuel_type"] = meta_fuel(v.get("engine", "") + " " + labeled_value(lines, "Fuel Type"))
 
     # gallery photos: largest carsforsale CDN images, de-duplicated by file
     imgs = []
@@ -259,14 +343,14 @@ def enrich_from_detail(v):
                 imgs.append(u)
     by_file, order = {}, []
     for u in imgs:
-        key = urlparse(u).path
+        key = urlparse(u).path.strip("/").split("/")[0]
         w = int((parse_qs(urlparse(u).query).get("width") or ["0"])[0] or 0)
         if key not in by_file:
             order.append(key)
             by_file[key] = (w, u)
         elif w > by_file[key][0]:
             by_file[key] = (w, u)
-    dealer_logo_paths = {k for k in order if "/67687ae64fb827771f13640b0244be3b/" in k}
+    dealer_logo_paths = {k for k in order if k == "67687ae64fb827771f13640b0244be3b"}
     gallery = [by_file[k][1] for k in order if k not in dealer_logo_paths]
     if gallery:
         v["images"] = gallery[:MAX_IMAGES]
@@ -299,6 +383,15 @@ def model_names_from_filters(html):
         if m:
             names.add(m.group(1).strip())
     return names
+
+
+def meta_fuel(s):
+    s = (s or "").lower()
+    for word, value in (("plug-in", "PLUGIN_HYBRID"), ("hybrid", "HYBRID"), ("electric", "ELECTRIC"),
+                        ("diesel", "DIESEL"), ("flex", "FLEX"), ("gas", "GASOLINE")):
+        if word in s:
+            return value
+    return ""
 
 
 def meta_drivetrain(s):
@@ -350,7 +443,7 @@ def to_row(v, body_styles, models):
         "exterior_color": v.get("exterior_color", ""),
         "transmission": meta_transmission(v["transmission"]),
         "drivetrain": meta_drivetrain(v["drivetrain"]),
-        "fuel_type": (v.get("fuel_type") or "").upper(),
+        "fuel_type": v.get("fuel_type") or meta_fuel(v.get("engine", "")),
         "availability": "AVAILABLE",
         "dealer_name": DEALER["name"],
         "dealer_phone": DEALER["phone"],
@@ -380,12 +473,20 @@ def main():
     print("Reading inventory pages...")
     first_html = get(start) or ""
     models = model_names_from_filters(first_html)
-    vehicles = crawl_listing(start)
+    vehicles, total = crawl_listing(start, debug_name="debug_inventory_page.html")
+    if total and len(vehicles) < total:
+        print("Checking sitemap for vehicles missed by paging...")
+        for guid in sitemap_guids():
+            if guid not in vehicles:
+                card = card_from_detail(guid)
+                if card and card["title"]:
+                    vehicles[guid] = card
+        print(f"  now {len(vehicles)} of {total}")
 
     print("Reading body style pages...")
     body_styles = {}
     for path, style in BODY_STYLE_PAGES.items():
-        for guid in crawl_listing(base + path):
+        for guid in crawl_listing(base + path)[0]:
             body_styles[guid] = style
 
     priced = {g: v for g, v in vehicles.items() if v["price"]}
@@ -420,6 +521,8 @@ def main():
     with open("feed/last_run.txt", "w", encoding="utf-8") as f:
         f.write(
             f"Last run: {datetime.now(timezone.utc).isoformat()}\n"
+            f"Vehicles on site (site's count): {total}\n"
+            f"Vehicles found: {len(vehicles)}\n"
             f"Vehicles in feed: {len(rows)}\n"
             f"Skipped (no price): {len(skipped)}\n" + "".join(f"  - {t}\n" for t in skipped)
         )
