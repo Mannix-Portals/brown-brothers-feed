@@ -1,12 +1,11 @@
-Last run: 2026-12-03T12:14:03.202682+00:00
+Last run: 2026-12-04T18:37:27.556979+00:00
 Vehicles on site (site's count): 99
 Vehicles found: 99
-Vehicles in feed: 92
-Skipped (no price): 7
+Vehicles in feed: 93
+Skipped (no price): 6
+  - 2019 Mitsubishi Eclipse Cross Special Edition
   - 2018 Nissan Rogue SL
-  - 2024 Jeep Grand Cherokee SUV
   - 2023 Lincoln Nautilus Standard
   - 2019 Mazda CX-5 Grand Touring Reserve
   - 2018 Mercedes-Benz GLE GLE 350 4MATIC
-  - 2024 Mitsubishi Mirage ES
   - 2016 Toyota Corolla LE Plus
