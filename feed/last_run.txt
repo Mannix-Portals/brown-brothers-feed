@@ -1,11 +1,14 @@
-Last run: 2026-12-04T18:37:27.556979+00:00
-Vehicles on site (site's count): 99
-Vehicles found: 99
-Vehicles in feed: 93
-Skipped (no price): 6
-  - 2019 Mitsubishi Eclipse Cross Special Edition
+Last run: 2026-12-05T18:35:02.899576+00:00
+Vehicles on site (site's count): 100
+Vehicles found: 100
+Vehicles in feed: 91
+Skipped (no price): 9
+  - 2024 Nissan Pathfinder Platinum
+  - 2019 Ram 1500 Rebel
+  - 2022 Ford F-250 Super Duty Crew Cab
   - 2018 Nissan Rogue SL
   - 2023 Lincoln Nautilus Standard
   - 2019 Mazda CX-5 Grand Touring Reserve
   - 2018 Mercedes-Benz GLE GLE 350 4MATIC
+  - 2024 Mitsubishi Mirage ES
   - 2016 Toyota Corolla LE Plus
