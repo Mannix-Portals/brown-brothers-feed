@@ -1,14 +1,10 @@
-Last run: 2026-12-10T00:31:43.860483+00:00
+Last run: 2026-12-11T03:01:34.536795+00:00
 Vehicles on site (site's count): 100
 Vehicles found: 100
-Vehicles in feed: 89
-Skipped (no price): 11
+Vehicles in feed: 93
+Skipped (no price): 7
+  - 2019 Cadillac CTS 2.0T Luxury
   - 2017 Dodge Durango SUV
-  - 2022 Kia Seltos SX
-  - 2024 Nissan Pathfinder Platinum
-  - 2019 Ram 1500 Rebel
-  - 2022 Ford F-250 Super Duty Crew Cab
-  - 2018 Nissan Rogue SL
   - 2023 Lincoln Nautilus Standard
   - 2019 Mazda CX-5 Grand Touring Reserve
   - 2018 Mercedes-Benz GLE GLE 350 4MATIC
