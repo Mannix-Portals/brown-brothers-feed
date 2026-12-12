@@ -1,12 +1,12 @@
-Last run: 2026-12-11T03:01:34.536795+00:00
+Last run: 2026-12-12T03:01:41.951508+00:00
 Vehicles on site (site's count): 100
 Vehicles found: 100
 Vehicles in feed: 93
 Skipped (no price): 7
+  - 2023 Genesis G70 2.0T
+  - 2018 Toyota RAV4 LE
   - 2019 Cadillac CTS 2.0T Luxury
   - 2017 Dodge Durango SUV
-  - 2023 Lincoln Nautilus Standard
   - 2019 Mazda CX-5 Grand Touring Reserve
   - 2018 Mercedes-Benz GLE GLE 350 4MATIC
   - 2024 Mitsubishi Mirage ES
-  - 2016 Toyota Corolla LE Plus
