@@ -1,10 +1,9 @@
-Last run: 2026-12-12T03:01:41.951508+00:00
+Last run: 2026-12-13T01:44:36.461931+00:00
 Vehicles on site (site's count): 100
 Vehicles found: 100
-Vehicles in feed: 93
-Skipped (no price): 7
+Vehicles in feed: 94
+Skipped (no price): 6
   - 2023 Genesis G70 2.0T
-  - 2018 Toyota RAV4 LE
   - 2019 Cadillac CTS 2.0T Luxury
   - 2017 Dodge Durango SUV
   - 2019 Mazda CX-5 Grand Touring Reserve
