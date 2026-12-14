@@ -1,7 +1,7 @@
-Last run: 2026-12-13T01:44:36.461931+00:00
-Vehicles on site (site's count): 100
-Vehicles found: 100
-Vehicles in feed: 94
+Last run: 2026-12-14T01:32:32.313099+00:00
+Vehicles on site (site's count): 99
+Vehicles found: 99
+Vehicles in feed: 93
 Skipped (no price): 6
   - 2023 Genesis G70 2.0T
   - 2019 Cadillac CTS 2.0T Luxury
