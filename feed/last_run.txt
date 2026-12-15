@@ -1,4 +1,4 @@
-Last run: 2026-12-14T01:32:32.313099+00:00
+Last run: 2026-12-15T07:15:50.317904+00:00
 Vehicles on site (site's count): 99
 Vehicles found: 99
 Vehicles in feed: 93
