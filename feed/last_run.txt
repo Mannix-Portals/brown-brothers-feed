@@ -1,9 +1,8 @@
-Last run: 2026-12-15T07:15:50.317904+00:00
-Vehicles on site (site's count): 99
-Vehicles found: 99
-Vehicles in feed: 93
-Skipped (no price): 6
-  - 2023 Genesis G70 2.0T
+Last run: 2026-12-16T04:40:09.275669+00:00
+Vehicles on site (site's count): 95
+Vehicles found: 95
+Vehicles in feed: 90
+Skipped (no price): 5
   - 2019 Cadillac CTS 2.0T Luxury
   - 2017 Dodge Durango SUV
   - 2019 Mazda CX-5 Grand Touring Reserve
