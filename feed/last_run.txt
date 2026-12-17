@@ -1,7 +1,7 @@
-Last run: 2026-12-16T19:47:20.958556+00:00
-Vehicles on site (site's count): 95
-Vehicles found: 95
-Vehicles in feed: 90
+Last run: 2026-12-17T16:13:42.575034+00:00
+Vehicles on site (site's count): 94
+Vehicles found: 94
+Vehicles in feed: 89
 Skipped (no price): 5
   - 2019 Cadillac CTS 2.0T Luxury
   - 2017 Dodge Durango SUV
