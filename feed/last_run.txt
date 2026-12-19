@@ -1,7 +1,7 @@
-Last run: 2026-12-18T16:02:52.858183+00:00
-Vehicles on site (site's count): 98
-Vehicles found: 98
-Vehicles in feed: 90
+Last run: 2026-12-19T15:18:35.325659+00:00
+Vehicles on site (site's count): 97
+Vehicles found: 97
+Vehicles in feed: 89
 Skipped (no price): 8
   - 2021 Chevrolet Silverado 1500 High Country
   - 2021 Jeep Renegade Latitude
