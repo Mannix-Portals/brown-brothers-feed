@@ -1,11 +1,8 @@
-Last run: 2026-12-21T19:40:28.532305+00:00
-Vehicles on site (site's count): 97
-Vehicles found: 97
+Last run: 2026-12-23T17:00:24.145879+00:00
+Vehicles on site (site's count): 94
+Vehicles found: 94
 Vehicles in feed: 89
-Skipped (no price): 8
-  - 2021 Chevrolet Silverado 1500 High Country
-  - 2021 Jeep Renegade Latitude
-  - 2023 Kia Forte LXS
+Skipped (no price): 5
   - 2019 Cadillac CTS 2.0T Luxury
   - 2017 Dodge Durango SUV
   - 2019 Mazda CX-5 Grand Touring Reserve
