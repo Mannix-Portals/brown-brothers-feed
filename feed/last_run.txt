@@ -1,10 +1,10 @@
-Last run: 2026-12-23T17:00:24.145879+00:00
+Last run: 2026-12-24T16:59:00.167211+00:00
 Vehicles on site (site's count): 94
 Vehicles found: 94
 Vehicles in feed: 89
 Skipped (no price): 5
+  - 2017 Kia Sorento LX V6
   - 2019 Cadillac CTS 2.0T Luxury
   - 2017 Dodge Durango SUV
   - 2019 Mazda CX-5 Grand Touring Reserve
   - 2018 Mercedes-Benz GLE GLE 350 4MATIC
-  - 2024 Mitsubishi Mirage ES
