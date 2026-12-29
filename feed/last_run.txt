@@ -1,9 +1,8 @@
-Last run: 2026-12-28T20:31:43.062956+00:00
-Vehicles on site (site's count): 94
-Vehicles found: 94
-Vehicles in feed: 89
-Skipped (no price): 5
-  - 2017 Kia Sorento LX V6
+Last run: 2026-12-29T17:42:15.529490+00:00
+Vehicles on site (site's count): 95
+Vehicles found: 95
+Vehicles in feed: 91
+Skipped (no price): 4
   - 2019 Cadillac CTS 2.0T Luxury
   - 2017 Dodge Durango SUV
   - 2019 Mazda CX-5 Grand Touring Reserve
