@@ -1,9 +1,8 @@
-Last run: 2026-12-29T17:42:15.529490+00:00
-Vehicles on site (site's count): 95
-Vehicles found: 95
-Vehicles in feed: 91
-Skipped (no price): 4
+Last run: 2026-12-30T18:57:58.534082+00:00
+Vehicles on site (site's count): 91
+Vehicles found: 91
+Vehicles in feed: 88
+Skipped (no price): 3
   - 2019 Cadillac CTS 2.0T Luxury
-  - 2017 Dodge Durango SUV
   - 2019 Mazda CX-5 Grand Touring Reserve
   - 2018 Mercedes-Benz GLE GLE 350 4MATIC
