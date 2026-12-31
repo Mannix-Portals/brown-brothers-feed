@@ -1,8 +1,12 @@
-Last run: 2026-12-30T18:57:58.534082+00:00
-Vehicles on site (site's count): 91
-Vehicles found: 91
-Vehicles in feed: 88
-Skipped (no price): 3
+Last run: 2026-12-31T17:40:47.340752+00:00
+Vehicles on site (site's count): 94
+Vehicles found: 94
+Vehicles in feed: 87
+Skipped (no price): 7
+  - 2018 Hyundai TUCSON SEL
+  - 2024 Hyundai PALISADE Limited
+  - 2018 GMC Terrain SLT
+  - 2022 Hyundai VENUE Limited
   - 2019 Cadillac CTS 2.0T Luxury
   - 2019 Mazda CX-5 Grand Touring Reserve
   - 2018 Mercedes-Benz GLE GLE 350 4MATIC
