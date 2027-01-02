@@ -1,7 +1,7 @@
-Last run: 2027-01-01T17:52:47.749781+00:00
-Vehicles on site (site's count): 94
-Vehicles found: 94
-Vehicles in feed: 87
+Last run: 2027-01-02T16:46:07.595133+00:00
+Vehicles on site (site's count): 93
+Vehicles found: 93
+Vehicles in feed: 86
 Skipped (no price): 7
   - 2018 Hyundai TUCSON SEL
   - 2024 Hyundai PALISADE Limited
